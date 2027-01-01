@@ -16,7 +16,7 @@ const base = {
 describe("buildShareText", () => {
   it("shows the score, the clues, a spoiler-free grid and a link", () => {
     expect(buildShareText(base)).toBe(
-      "Devle #12: DSA, Medium\n2/6, 1 clue\n\n🟣⚪🟢🟢🟢\n🟢🟢🟢🟢🟢\n\nCan you beat me?\nhttps://devle.example",
+      "Devle #12: DSA, Medium\n2/6, 1 clue\n\n🟡⚪🟢🟢🟢\n🟢🟢🟢🟢🟢\n\nCan you beat me?\nhttps://devle.example",
     );
   });
 

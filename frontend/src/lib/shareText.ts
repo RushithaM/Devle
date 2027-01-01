@@ -4,7 +4,7 @@ import { difficultyLabel } from "./difficulty";
 
 const EMOJI: Record<GuessResult[number]["status"], string> = {
   correct: "🟢",
-  present: "🟣",
+  present: "🟡",
   absent: "⚪",
 };
 

@@ -99,8 +99,9 @@ export function useServerGame() {
     }
   }, [session, currentInput, submitting]);
 
-  const revealHint = useCallback(async () => {
-    if (!session || session.status !== "PLAYING" || submitting) return;
+  /** Resolves to whether a clue was revealed. */
+  const revealHint = useCallback(async (): Promise<boolean> => {
+    if (!session || session.status !== "PLAYING" || submitting) return false;
     setSubmitting(true);
     setError(null);
     try {
@@ -114,8 +115,10 @@ export function useServerGame() {
             }
           : prev,
       );
+      return true;
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not reveal a hint.");
+      setError(err instanceof ApiError ? err.message : "Could not get a clue.");
+      return false;
     } finally {
       setSubmitting(false);
     }

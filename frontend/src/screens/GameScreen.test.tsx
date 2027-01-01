@@ -68,13 +68,14 @@ describe("GameScreen", () => {
 
     expect(await screen.findByText("You got it!")).toBeInTheDocument();
     expect(screen.getByLabelText("S, right place")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "See what it means" }));
-    expect(screen.getByText("Solved in 2!")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "See your result" }));
+    expect(screen.getByText("Solved in 2 guesses!")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Learn more" }));
     expect(screen.getByText("Last in, first out.")).toBeInTheDocument();
   });
 
   it("shows the guess is being checked as soon as it is sent", async () => {
-    let answer = (_: GameSession) => {};
+    let answer = (_session: GameSession) => {};
     api.createDailyGame.mockResolvedValue(session([]));
     api.submitGuess.mockReturnValue(new Promise<GameSession>((resolve) => (answer = resolve)));
     setup();
@@ -91,7 +92,7 @@ describe("GameScreen", () => {
   it("opens an already finished game on its result", async () => {
     api.createDailyGame.mockResolvedValue(session(["STACK"]));
     setup();
-    expect(await screen.findByText("Solved in 1!")).toBeInTheDocument();
+    expect(await screen.findByText("Solved in 1 guess!")).toBeInTheDocument();
   });
 
   it("waits for the saved difficulty before starting a game", async () => {
@@ -118,7 +119,7 @@ describe("GameScreen", () => {
     setup();
     const clue = await screen.findByRole("button", { name: "Clue (2 left)" });
     await userEvent.click(clue);
-    await screen.findByText("Think of plates.");
+    await userEvent.click(await screen.findByRole("button", { name: "Got it" }));
     screen.getByRole("button", { name: "Clue (1 left)" }).focus();
 
     await userEvent.keyboard("track{Enter}");
@@ -134,7 +135,10 @@ describe("GameScreen", () => {
     const clue = await screen.findByRole("button", { name: "Clue (2 left)" });
     clue.focus();
     await userEvent.keyboard("{Enter}");
-    expect(await screen.findByText("Think of plates.")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Clue" })).toHaveTextContent("Think of plates.");
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Think of plates.")).toBeInTheDocument();
     expect(api.submitGuess).not.toHaveBeenCalled();
   });
 });

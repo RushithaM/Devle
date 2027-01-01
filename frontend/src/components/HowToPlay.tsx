@@ -1,52 +1,44 @@
-import { useRef } from "react";
+import { useState, type ReactNode } from "react";
+import { Sheet } from "./Sheet";
 
 const LEGEND = [
-  { swatch: "bg-correct text-correct-contrast border-correct-edge", text: "Right letter, right place" },
-  { swatch: "bg-present text-present-contrast border-present", text: "Right letter, wrong place" },
-  { swatch: "bg-absent text-absent-contrast border-absent", text: "Not in the answer" },
+  { swatch: "bg-correct text-ink", text: "Right letter, right place" },
+  { swatch: "bg-present text-ink", text: "Right letter, wrong place" },
+  { swatch: "bg-absent text-absent-contrast", text: "Not in the answer" },
 ];
 
-export function HowToPlay({ maxAttempts = 6 }: { maxAttempts?: number }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+interface HowToPlayProps {
+  maxAttempts?: number;
+  className: string;
+  children: ReactNode;
+}
+
+export function HowToPlay({ maxAttempts = 6, className, children }: HowToPlayProps) {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="How to play"
-        onClick={() => dialog.current?.showModal()}
-        className="size-11 rounded-full font-display text-2xl text-text"
-      >
-        ?
+      <button type="button" aria-label="How to play" onClick={() => setOpen(true)} className={className}>
+        {children}
       </button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="how-to-play"
-        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-3xl bg-surface p-6 text-text backdrop:bg-ink/60"
-      >
-        <h2 id="how-to-play" className="font-display text-3xl">
-          How to play
-        </h2>
-        <p className="mt-3 leading-snug">
-          Solve the riddle in {maxAttempts} guesses. Stuck? You have two clues.
-        </p>
-        <ul className="mt-4 flex flex-col gap-2.5">
-          {LEGEND.map(({ swatch, text }) => (
-            <li key={text} className="flex items-center gap-3">
-              <span
-                aria-hidden
-                className={`flex size-8 items-center justify-center rounded-full border-2 font-display ${swatch}`}
-              >
-                A
-              </span>
-              {text}
-            </li>
-          ))}
-        </ul>
-        <form method="dialog" className="mt-6">
-          <button className="btn-chunky h-13 w-full text-xl">Got it</button>
-        </form>
-      </dialog>
+      {open && (
+        <Sheet title="How to play" onClose={() => setOpen(false)}>
+          <p className="leading-snug">Solve the riddle in {maxAttempts} guesses. Stuck? You have two clues.</p>
+          <ul className="mt-4 flex flex-col gap-2.5">
+            {LEGEND.map(({ swatch, text }) => (
+              <li key={text} className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className={`flex size-8 items-center justify-center rounded-full font-extrabold ${swatch}`}
+                >
+                  A
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
     </>
   );
 }

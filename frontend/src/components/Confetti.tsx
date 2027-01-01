@@ -1,12 +1,12 @@
-const COLOURS = ["bg-coral", "bg-lime", "bg-violet", "bg-white"];
+const COLOURS = ["bg-correct", "bg-present", "bg-accent"];
 
-/** Falls once down either side of the solved word, leaving the middle clear. */
+/** Falls once down either side of the result, leaving the middle clear. */
 const PIECES = Array.from({ length: 24 }, (_, i) => {
   const side = i % 2 ? "right" : "left";
   return {
     side,
-    offset: 2 + ((i * 37) % 19),
-    top: 4 + ((i * 53) % 62),
+    offset: 1 + ((i * 37) % 16),
+    top: 20 + ((i * 53) % 44),
     rotate: (i * 47) % 80,
     round: i % 3 === 0,
     colour: COLOURS[i % COLOURS.length],
@@ -15,7 +15,7 @@ const PIECES = Array.from({ length: 24 }, (_, i) => {
 
 export function Confetti() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-90 max-w-xl">
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-80 max-w-xl sm:max-w-3xl">
       {PIECES.map(({ side, offset, top, rotate, round, colour }, i) => (
         <span
           key={i}

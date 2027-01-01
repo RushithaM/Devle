@@ -15,7 +15,7 @@ interface DifficultyPickerProps {
 export function DifficultyPicker({ value, onChange, disabled }: DifficultyPickerProps) {
   return (
     <div
-      className="flex gap-1 rounded-full bg-stage-pill p-1"
+      className="flex gap-2"
       role="group"
       aria-label="Choose difficulty"
     >
@@ -28,9 +28,9 @@ export function DifficultyPicker({ value, onChange, disabled }: DifficultyPicker
             disabled={disabled}
             aria-pressed={selected}
             onClick={() => onChange(option.id)}
-            className={`h-11 flex-1 rounded-full px-5 font-semibold transition ${
-              selected ? "bg-white text-ink" : "text-text"
-            } disabled:opacity-60`}
+            className={`h-11 flex-1 rounded-full px-4 text-[0.9375rem] font-semibold transition disabled:opacity-60 ${
+              selected ? "bg-accent text-accent-contrast" : "bg-sand hover:bg-border"
+            }`}
           >
             {option.label}
           </button>

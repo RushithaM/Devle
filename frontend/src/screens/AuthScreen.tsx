@@ -1,18 +1,43 @@
-import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, Lock, Mail, UserRound, type LucideIcon } from "lucide-react";
+import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { Header } from "../components/Header";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../state/AuthContext";
 import { devleStorage } from "../storage/persistence";
 
-export function AuthScreen() {
+interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  icon: LucideIcon;
+  children?: ReactNode;
+}
+
+function Field({ label, icon: Icon, children, ...input }: FieldProps) {
+  return (
+    <div className="flex h-14 items-center rounded-2xl border border-border bg-surface pl-4.5 focus-within:border-text focus-within:ring-1 focus-within:ring-text">
+      <label className="flex h-full min-w-0 flex-1 items-center gap-3.5">
+        <Icon size={20} aria-hidden className="shrink-0" />
+        <span className="sr-only">{label}</span>
+        <input
+          {...input}
+          placeholder={label}
+          className="h-full w-full min-w-0 bg-transparent pr-3 outline-none placeholder:text-text-dim"
+        />
+      </label>
+      {children}
+    </div>
+  );
+}
+
+export function AuthScreen({ mode }: { mode: "login" | "register" }) {
   const { ready, user, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const hasLocalProgress = devleStorage.hasLocalProgress();
@@ -21,7 +46,7 @@ export function AuthScreen() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-text-dim">
+      <div className="flex min-h-dvh items-center justify-center text-text-dim">
         Loading…
       </div>
     );
@@ -49,89 +74,87 @@ export function AuthScreen() {
     }
   };
 
+  const registering = mode === "register";
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
-      <Header />
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-7 pb-8">
+      <Header onBack={() => navigate("/")} title={<Logo />} />
 
-      <div className="mt-6 mb-8 text-center">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-text">DEVLE</h1>
-        <p className="mt-1 text-sm text-text-dim">Think. Guess. Learn.</p>
-      </div>
+      <main className="flex flex-col gap-6 pt-10 sm:my-auto sm:pt-0 sm:pb-16">
+        <h1 className="text-3xl font-extrabold tracking-tight">{registering ? "Create account" : "Sign in"}</h1>
 
-      {hasLocalProgress && (
-        <p className="mb-6 rounded-lg border border-border bg-surface px-4 py-3 text-center text-sm text-text">
-          Sign in to save your Devle progress.
-        </p>
-      )}
+        {hasLocalProgress && <p className="rounded-2xl bg-sand px-4.5 py-3.5">Sign in to save your Devle progress.</p>}
 
-      <div className="mb-6 flex rounded-lg border border-border bg-surface p-1">
-        <button
-          type="button"
-          onClick={() => setMode("login")}
-          className={`flex-1 rounded-md py-2 text-sm font-semibold transition ${
-            mode === "login" ? "bg-accent text-accent-contrast" : "text-text-dim"
-          }`}
-        >
-          Log in
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("register")}
-          className={`flex-1 rounded-md py-2 text-sm font-semibold transition ${
-            mode === "register" ? "bg-accent text-accent-contrast" : "text-text-dim"
-          }`}
-        >
-          Sign up
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        {mode === "register" && (
-          <label className="flex flex-col gap-1.5 text-sm text-text-dim">
-            Name
-            <input
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          {registering && (
+            <Field
+              label="Name"
+              icon={UserRound}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
               autoComplete="name"
-              className="rounded-lg border border-border bg-surface px-3 py-2.5 text-text outline-none focus:border-accent"
             />
-          </label>
-        )}
-        <label className="flex flex-col gap-1.5 text-sm text-text-dim">
-          Email
-          <input
+          )}
+          <Field
+            label="Email"
+            icon={Mail}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
-            className="rounded-lg border border-border bg-surface px-3 py-2.5 text-text outline-none focus:border-accent"
           />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm text-text-dim">
-          Password
-          <input
-            type="password"
+          <Field
+            label="Password"
+            icon={Lock}
+            type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={mode === "register" ? 8 : 1}
-            autoComplete={mode === "register" ? "new-password" : "current-password"}
-            className="rounded-lg border border-border bg-surface px-3 py-2.5 text-text outline-none focus:border-accent"
-          />
-        </label>
+            minLength={registering ? 8 : 1}
+            autoComplete={registering ? "new-password" : "current-password"}
+            aria-describedby={registering ? "password-rule" : undefined}
+          >
+            <button
+              type="button"
+              onClick={() => setShowPassword((shown) => !shown)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="icon-btn mr-1.5 shrink-0"
+            >
+              {showPassword ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+            </button>
+          </Field>
+          {registering && (
+            <p id="password-rule" className="text-sm text-text-dim">
+              Use at least 8 characters.
+            </p>
+          )}
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="font-medium text-danger">
+              {error}
+            </p>
+          )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="mt-2 rounded-lg bg-accent py-3 text-sm font-bold text-accent-contrast transition active:scale-[0.98] disabled:opacity-60"
-        >
-          {submitting ? "Please wait…" : mode === "register" ? "Create account" : "Log in"}
-        </button>
-      </form>
+          <button type="submit" disabled={submitting} className="btn btn-primary mt-3">
+            {submitting ? "One moment…" : registering ? "Create account" : "Sign in"}
+          </button>
+        </form>
+
+        <p className="text-center text-text-dim">
+          {registering ? "Already have an account? " : "New to Devle? "}
+          <Link
+            to={registering ? "/login" : "/register"}
+            state={location.state}
+            replace
+            onClick={() => setError(null)}
+            className="font-bold text-text underline underline-offset-4"
+          >
+            {registering ? "Sign in" : "Create account"}
+          </Link>
+        </p>
+      </main>
     </div>
   );
 }

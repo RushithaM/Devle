@@ -1,11 +1,12 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Check, Clock, Flame, Lightbulb, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Difficulty } from "../api/types";
 import type { GuessResult } from "../engine/types";
 import { timeUntilNextRiddle } from "../lib/nextRiddle";
 import { buildShareText, shareOrCopy } from "../lib/shareText";
 import { Confetti } from "./Confetti";
-import { WordArt } from "./WordArt";
+import { Header, StatsLink } from "./Header";
+import { LetterBalls } from "./LetterBalls";
 
 interface ResultChallenge {
   answer: string;
@@ -25,6 +26,9 @@ interface ResultScreenProps {
   topicShortName: string;
   difficulty: Difficulty;
   onDone: () => void;
+  /** Opens another unplayed riddle. */
+  onNext: () => void;
+  findingNext: boolean;
 }
 
 const SHARE_LABEL = {
@@ -54,10 +58,12 @@ export function ResultScreen({
   topicShortName,
   difficulty,
   onDone,
+  onNext,
+  findingNext,
 }: ResultScreenProps) {
   const [shareStatus, setShareStatus] = useState<keyof typeof SHARE_LABEL>("idle");
+  const [showMeaning, setShowMeaning] = useState(false);
   const nextRiddle = useNextRiddle();
-  const clues = hintsUsed === 0 ? "" : hintsUsed === 1 ? " You used 1 clue." : ` You used ${hintsUsed} clues.`;
 
   const handleShare = async () => {
     const outcome = await shareOrCopy(
@@ -77,65 +83,97 @@ export function ResultScreen({
     window.setTimeout(() => setShareStatus("idle"), 2500);
   };
 
+  const Mark = won ? Check : X;
+
   return (
-    <div className="stage relative flex min-h-dvh flex-col overflow-hidden text-text">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden">
       {won && <Confetti />}
+      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5.5 pb-8">
+        <Header onBack={onDone} backLabel="Back to today" title="DEVLE">
+          <StatsLink />
+        </Header>
 
-      <div className="relative mx-auto flex w-full max-w-xl flex-col items-center px-5 pt-2.5 pb-7 text-center">
-        <button
-          type="button"
-          onClick={onDone}
-          aria-label="Back to today"
-          className="-ml-2.5 flex size-11 items-center justify-center self-start rounded-full"
-        >
-          <ArrowLeft size={24} />
-        </button>
-        <WordArt word={challenge.answer} />
-        <h1 className="mt-5 font-display text-5xl leading-none">
-          {won ? `Solved in ${results.length}!` : "Not this time"}
-        </h1>
-        <p className="mt-3 text-lg font-semibold">
-          The answer was {challenge.answer}.{clues}
-        </p>
-      </div>
+        <main className="my-auto flex flex-col items-center gap-6 py-4 text-center">
+          <span
+            className={`flex size-20 animate-rise items-center justify-center rounded-full text-ink ${
+              won ? "bg-correct" : "bg-present"
+            }`}
+          >
+            <Mark size={42} strokeWidth={3.25} aria-hidden />
+          </span>
+          <h1 className="text-[2.5rem] leading-[1.08] font-extrabold tracking-tight whitespace-pre-line">
+            {won ? `Solved in\n${results.length} ${results.length === 1 ? "guess" : "guesses"}!` : "Not this time!"}
+          </h1>
+          <p className="text-lg leading-snug">
+            The answer was
+            <strong className="block font-extrabold">{challenge.answer}</strong>
+          </p>
+          {won && <LetterBalls letters={[...challenge.answer]} label={challenge.answer} />}
 
-      <div className="relative flex flex-1 flex-col rounded-t-[2.125rem] bg-surface">
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-5.5 pt-6.5 pb-6">
-          <button type="button" onClick={() => void handleShare()} className="btn-chunky h-15.5 text-2xl">
-            <span aria-live="polite">{SHARE_LABEL[shareStatus]}</span>
-          </button>
+          <ul className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-surface px-5 py-4 text-left font-medium">
+            {typeof streak === "number" && streak > 0 && (
+              <li className="flex items-center gap-3.5">
+                <Flame size={22} aria-hidden className="fill-present" />
+                {streak}-day streak
+              </li>
+            )}
+            {won && (
+              <li className="flex items-center gap-3.5">
+                <ChartNoAxesColumn size={22} aria-hidden />
+                {results.length} / {maxAttempts} guesses
+              </li>
+            )}
+            {hintsUsed > 0 && (
+              <li className="flex items-center gap-3.5">
+                <Lightbulb size={22} aria-hidden />
+                {hintsUsed} {hintsUsed === 1 ? "clue" : "clues"} used
+              </li>
+            )}
+            <li className="flex items-center gap-3.5">
+              <Clock size={22} aria-hidden />
+              New riddles in {nextRiddle}
+            </li>
+          </ul>
 
-          <section>
-            <h2 className="font-display text-xl text-link">What it means</h2>
-            <p className="mt-1 text-lg leading-normal">{challenge.explanation}</p>
-          </section>
-
-          {challenge.interviewTip && (
-            <section>
-              <h2 className="font-display text-xl text-link">Good to know</h2>
-              <p className="mt-1 text-lg leading-normal">{challenge.interviewTip}</p>
-            </section>
-          )}
-
-          {challenge.relatedConcepts.length > 0 && (
-            <section>
-              <h2 className="font-display text-xl text-link">Related</h2>
-              <p className="mt-1 text-lg leading-normal">{challenge.relatedConcepts.join(", ")}</p>
-            </section>
-          )}
-
-          <div className="mt-auto flex items-center justify-between gap-4 rounded-[1.625rem] bg-lime px-5 py-3.5 text-ink">
-            <div>
-              <p className="font-display text-2xl leading-tight">
-                {typeof streak === "number" && streak > 0 ? `${streak}-day streak` : "More tomorrow"}
-              </p>
-              <p className="font-medium">Next riddle in {nextRiddle}</p>
-            </div>
-            <button type="button" onClick={onDone} className="h-11 shrink-0 font-bold underline underline-offset-4">
-              More riddles
+          <div className="flex w-full flex-col gap-3">
+            <button type="button" onClick={onNext} disabled={findingNext} className="btn btn-primary">
+              {won ? "Play next riddle" : "Try another riddle"}
+              <ArrowRight size={20} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMeaning((shown) => !shown)}
+              aria-expanded={showMeaning}
+              className="btn btn-outline"
+            >
+              {showMeaning ? "Show less" : won ? "Learn more" : "View solution"}
+            </button>
+            <button type="button" onClick={() => void handleShare()} className="h-11 font-semibold">
+              <span aria-live="polite">{SHARE_LABEL[shareStatus]}</span>
             </button>
           </div>
-        </div>
+
+          {showMeaning && (
+            <div className="flex w-full animate-rise flex-col gap-5 rounded-2xl bg-sand p-5 text-left leading-relaxed">
+              <section>
+                <h2 className="font-extrabold">What it means</h2>
+                <p>{challenge.explanation}</p>
+              </section>
+              {challenge.interviewTip && (
+                <section>
+                  <h2 className="font-extrabold">Good to know</h2>
+                  <p>{challenge.interviewTip}</p>
+                </section>
+              )}
+              {challenge.relatedConcepts.length > 0 && (
+                <section>
+                  <h2 className="font-extrabold">Related</h2>
+                  <p>{challenge.relatedConcepts.join(", ")}</p>
+                </section>
+              )}
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

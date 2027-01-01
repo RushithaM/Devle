@@ -18,8 +18,8 @@ const STATUS_LABEL: Record<LetterStatus, string> = {
 };
 
 const STATUS_CLASS: Record<LetterStatus, string> = {
-  correct: "bg-correct text-correct-contrast border-correct-edge",
-  present: "bg-present text-present-contrast border-present",
+  correct: "bg-correct text-ink border-correct",
+  present: "bg-present text-ink border-present",
   absent: "bg-absent text-absent-contrast border-absent",
 };
 
@@ -40,9 +40,9 @@ export function Board({
 
   return (
     <div
-      className="mx-auto flex flex-col gap-1.5 sm:gap-2"
+      className="mx-auto flex flex-col [--tile:min(3.375rem,5.8dvh)] short:[--tile:5.1dvh] gap-[min(0.5rem,0.8dvh)]"
       // Each circle is capped by the screen's height too, so the board and keyboard fit together.
-      style={{ width: `min(100%, calc(${answerLength} * min(3.75rem, 7.2dvh)))` }}
+      style={{ width: `min(100%, calc(${answerLength} * var(--tile)))` }}
       role="group"
       aria-label={`Guess board, ${maxAttempts} attempts of ${answerLength} letters each`}
     >
@@ -67,21 +67,21 @@ export function Board({
               const filled = trimmed.length > 0;
               const look = result
                 ? `${STATUS_CLASS[result.status]} animate-flip`
-                : `bg-tile-empty text-text ${
-                    filled ? `border-text ${checking ? "animate-checking" : "animate-pop"}` : isActive ? "border-tile-active" : "border-transparent"
+                : `text-text ${
+                    filled ? `border-text ${checking ? "animate-checking" : "animate-pop"}` : isActive ? "border-text-dim" : "border-tile-line/70"
                   }`;
 
               return (
                 <div
                   key={i}
                   role="img"
-                  className={`@container flex aspect-square items-center justify-center rounded-full border-2 select-none ${look}`}
+                  className={`@container flex aspect-square items-center justify-center rounded-full border-[1.5px] select-none ${look}`}
                   style={{ animationDelay: result || (isActive && checking) ? `${i * 90}ms` : undefined }}
                   aria-label={
                     result ? `${trimmed}, ${STATUS_LABEL[result.status]}` : filled ? trimmed : "empty"
                   }
                 >
-                  <span className="font-display leading-none" style={{ fontSize: answerLength > 9 ? "72cqi" : "58cqi" }}>
+                  <span className="leading-none font-extrabold" style={{ fontSize: answerLength > 9 ? "64cqi" : "48cqi" }}>
                     {trimmed}
                   </span>
                 </div>

@@ -1,19 +1,22 @@
+import { ArrowRight, CircleHelp, Flame } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getDailyChallenge } from "../api/challenges";
 import type { DailyPreview, Difficulty, GameStatus } from "../api/types";
 import { DifficultyPicker } from "../components/DifficultyPicker";
-import { Header } from "../components/Header";
+import { Header, StatsLink, ThemeToggle } from "../components/Header";
+import { HowToPlay } from "../components/HowToPlay";
 import { LetterBalls } from "../components/LetterBalls";
 import { Logo } from "../components/Logo";
+import { RiddleTags } from "../components/RiddleTags";
 import { TopicChip } from "../components/TopicChip";
 import { riddleSize } from "../lib/riddleSize";
 import { useAppData } from "../state/AppDataContext";
 
 const RIDDLE_CLASS = {
-  short: "text-[2.4rem] leading-[1.1]",
-  medium: "text-3xl leading-tight",
-  long: "text-2xl leading-snug",
+  short: "text-[2rem] leading-[1.14] lg:text-[2.5rem]",
+  medium: "text-2xl leading-tight lg:text-3xl",
+  long: "text-xl leading-snug lg:text-2xl",
 };
 
 const PLAY_LABEL: Record<GameStatus, string> = {
@@ -66,63 +69,69 @@ export function HomeScreen() {
   const otherTopics = topics.filter((topic) => topic.id !== daily?.topic.id);
 
   return (
-    <div className="stage flex min-h-dvh flex-col text-text">
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5.5">
-        <div className="flex items-center justify-between">
-          <p className="font-semibold">{streak > 0 ? `${streak}-day streak` : ""}</p>
-          <Header showProfile showLogo={false} />
-        </div>
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5.5 pb-10 lg:max-w-6xl lg:px-12">
+      <Header title={<Logo />}>
+        <StatsLink />
+        <ThemeToggle />
+      </Header>
 
-        <main className="flex min-h-[34rem] flex-1 flex-col items-center justify-between gap-7 pb-9 text-center">
-          <Logo className="w-full max-w-78" />
+      <div className="flex flex-1 flex-col gap-10 pt-3 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
+        <main className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-surface p-5 lg:gap-7 lg:p-9">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-extrabold">Today's riddle</h1>
+            {streak > 0 && (
+              <p className="flex items-center gap-1.5 font-semibold">
+                <Flame size={20} aria-hidden className="fill-present" />
+                {streak}-day streak
+              </p>
+            )}
+          </div>
 
           {failed ? (
-            <div className="flex flex-col items-center gap-4">
-              <h1 className="font-display text-3xl">Today's riddle didn't load</h1>
-              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn-chunky h-13 px-7 text-xl">
+            <div className="flex min-h-48 flex-col items-center justify-center gap-4 text-center">
+              <p className="text-xl font-bold">Today's riddle didn't load</p>
+              <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn btn-outline">
                 Try again
               </button>
             </div>
           ) : (
-            <h1 className={`font-display text-balance ${RIDDLE_CLASS[riddleSize(question ?? "")]}`}>
-              {question ?? "Finding today's riddle…"}
-            </h1>
+            <>
+              {daily && <RiddleTags topic={daily.topic.name} difficulty={daily.difficulty} />}
+              <p
+                className={`flex min-h-44 items-center rounded-2xl bg-sand p-5 font-extrabold tracking-tight text-balance lg:min-h-56 lg:p-7 ${RIDDLE_CLASS[riddleSize(question ?? "")]}`}
+              >
+                {question ?? "Finding today's riddle…"}
+              </p>
+              {daily && (
+                <LetterBalls
+                  letters={Array.from({ length: daily.challenge.answerLength }, () => null)}
+                  label={`The answer has ${daily.challenge.answerLength} letters`}
+                />
+              )}
+            </>
           )}
 
-          {daily && (
-            <LetterBalls
-              letters={Array.from({ length: daily.challenge.answerLength }, () => null)}
-              colourful
-              bounce
-              label={`The answer has ${daily.challenge.answerLength} letters`}
-            />
-          )}
-
-          <div className="flex w-full max-w-md flex-col items-center gap-4">
-            <DifficultyPicker value={difficulty} onChange={handleDifficulty} disabled={changingDifficulty} />
-            <button
-              type="button"
-              disabled={!daily}
-              onClick={() => navigate("/play/daily")}
-              className="btn-chunky h-16 w-full text-[1.65rem]"
-            >
-              {status ? PLAY_LABEL[status] : "Start guessing"}
-            </button>
-            <p className="min-h-6 font-semibold">
-              {daily && status === "WON" && `Solved today: ${daily.topic.shortName}`}
-              {daily && status === "LOST" && `Played today: ${daily.topic.shortName}`}
-              {daily && status !== "WON" && status !== "LOST" && `Today's topic: ${daily.topic.name}`}
-            </p>
-          </div>
+          <DifficultyPicker value={difficulty} onChange={handleDifficulty} disabled={changingDifficulty} />
+          <button
+            type="button"
+            disabled={!daily}
+            onClick={() => navigate("/play/daily")}
+            className="btn btn-primary text-lg"
+          >
+            {status ? PLAY_LABEL[status] : "Start guessing"}
+            <ArrowRight size={20} aria-hidden />
+          </button>
+          <HowToPlay className="-my-2 flex h-11 items-center justify-center gap-2 font-semibold">
+            <CircleHelp size={19} aria-hidden />
+            How to play
+          </HowToPlay>
         </main>
-      </div>
 
-      {daily && otherTopics.length > 0 && (
-        <section className="rounded-t-[2.125rem] bg-bg">
-          <div className="mx-auto w-full max-w-xl px-5.5 pt-7 pb-10">
-            <h2 className="font-display text-2xl">More riddles today</h2>
-            <p className="mt-1 mb-4 text-text-dim">One for every other topic. These don't change your streak.</p>
-            <div className="grid grid-cols-1 gap-2.5 min-[26rem]:grid-cols-2">
+        {daily && otherTopics.length > 0 && (
+          <section>
+            <h2 className="text-2xl font-extrabold tracking-tight">More riddles today</h2>
+            <p className="mt-1 mb-5 text-text-dim">One for every other topic. These don't change your streak.</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {otherTopics.map((topic) => (
                 <TopicChip
                   key={topic.id}
@@ -132,9 +141,9 @@ export function HomeScreen() {
                 />
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,15 +1,18 @@
-import { ArrowLeft } from "lucide-react";
+import { CircleHelp, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { getDailyChallenge } from "../api/challenges";
 import { Board } from "../components/Board";
-import { ClueButton, ClueList } from "../components/HintPanel";
+import { ClueButton, ClueList, ClueSheet } from "../components/HintPanel";
+import { Header, StatsLink } from "../components/Header";
 import { HowToPlay } from "../components/HowToPlay";
 import { Keyboard } from "../components/Keyboard";
 import { LetterBalls } from "../components/LetterBalls";
 import { Logo } from "../components/Logo";
 import { ResultScreen } from "../components/ResultScreen";
-import { difficultyLabel } from "../lib/difficulty";
+import { RiddleTags } from "../components/RiddleTags";
 import { guessFeedback, knownLetters } from "../lib/guessFeedback";
+import { nextPlay } from "../lib/nextPlay";
 import { riddleSize } from "../lib/riddleSize";
 import { useAppData } from "../state/AppDataContext";
 import { useServerGame } from "../state/useServerGame";
@@ -19,22 +22,25 @@ interface GameScreenProps {
 }
 
 const RIDDLE_CLASS = {
-  short: "text-[1.55rem] leading-tight lg:text-5xl lg:leading-[1.1]",
-  medium: "text-xl leading-snug lg:text-4xl lg:leading-tight",
-  long: "text-lg leading-snug lg:text-3xl lg:leading-snug",
+  short: "text-xl leading-snug short:text-lg short:leading-snug lg:text-[2.5rem] lg:leading-[1.14]",
+  medium: "text-lg leading-snug lg:text-3xl lg:leading-tight",
+  long: "text-base leading-snug lg:text-2xl lg:leading-snug",
 };
 
 export function GameScreen({ mode }: GameScreenProps) {
   const { topic: topicParam } = useParams<{ topic: string }>();
   const navigate = useNavigate();
-  const { streak, difficulty, refreshProfile, profileReady } = useAppData();
+  const { streak, difficulty, topics, refreshProfile, profileReady } = useAppData();
   const game = useServerGame();
-  const [showMeaning, setShowMeaning] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const [findingNext, setFindingNext] = useState(false);
+  const [clueOpen, setClueOpen] = useState(false);
 
   useEffect(() => {
     // Wait for the saved difficulty, or a refresh would open (and record) a Medium game for everyone.
     if (!profileReady) return;
-    setShowMeaning(false);
+    setShowResult(false);
+    setClueOpen(false);
     if (mode === "daily") {
       void game.start({ mode: "daily", difficulty });
       return;
@@ -79,14 +85,30 @@ export function GameScreen({ mode }: GameScreenProps) {
   const handleDone = () => navigate("/");
   const session = game.session;
 
+  const handleNext = async () => {
+    if (!session) return;
+    setFindingNext(true);
+    try {
+      navigate(nextPlay(await getDailyChallenge(difficulty), topics, session.topic.id));
+    } catch {
+      navigate("/");
+    } finally {
+      setFindingNext(false);
+    }
+  };
+
+  const handleClue = async () => {
+    if (await game.revealHint()) setClueOpen(true);
+  };
+
   if (!session) {
     return (
-      <div className="stage flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center text-text">
-        <Logo className="w-56" />
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
+        <Logo className="text-5xl" />
         {game.error ? (
           <>
             <p className="text-lg font-semibold">{game.error}</p>
-            <button type="button" onClick={handleDone} className="btn-chunky h-13 px-7 text-xl">
+            <button type="button" onClick={handleDone} className="btn btn-primary">
               Back to today
             </button>
           </>
@@ -102,7 +124,7 @@ export function GameScreen({ mode }: GameScreenProps) {
   const won = session.status === "WON";
 
   // Let the last guess land on the board before moving on; a reopened game goes straight to its result.
-  if (finished && (!game.justFinished || showMeaning)) {
+  if (finished && (!game.justFinished || showResult)) {
     return (
       <ResultScreen
         challenge={{
@@ -120,94 +142,101 @@ export function GameScreen({ mode }: GameScreenProps) {
         topicShortName={session.topic.shortName}
         difficulty={session.difficulty}
         onDone={handleDone}
+        onNext={() => void handleNext()}
+        findingNext={findingNext}
       />
     );
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-bg text-text lg:grid lg:grid-cols-[1fr_1.1fr]">
-      <section className="lg:stage mx-auto flex w-full max-w-xl flex-col px-5 pt-2.5 lg:max-w-none lg:px-12 lg:pt-6">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={handleDone}
-            aria-label="Back to today"
-            className="-ml-2.5 flex size-11 items-center justify-center rounded-full"
-          >
-            <ArrowLeft size={24} />
-          </button>
-          <Logo className="h-12 w-auto lg:h-28" />
-          <div className="-mr-2.5">
-            <HowToPlay maxAttempts={session.maxAttempts} />
-          </div>
-        </div>
+  const latestClue = session.revealedHints.at(-1);
 
-        <div className="flex flex-col items-center gap-2 py-3 text-center lg:flex-1 lg:justify-center lg:gap-8">
-          <h1 className={`max-w-lg font-display text-balance ${RIDDLE_CLASS[riddleSize(session.question)]}`}>
-            {session.question}
-          </h1>
-          <ClueList clues={session.revealedHints} />
-          <div className="hidden w-full max-w-md lg:block">
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:max-w-6xl lg:px-12">
+      <Header onBack={handleDone} backLabel="Back to today" title="DEVLE">
+        <HowToPlay maxAttempts={session.maxAttempts} className="icon-btn">
+          <CircleHelp size={23} aria-hidden />
+        </HowToPlay>
+        <StatsLink />
+      </Header>
+
+      <div className="flex flex-1 flex-col gap-3 short:gap-2 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
+        <section className="flex flex-col gap-3 short:gap-2 lg:gap-6">
+          <RiddleTags topic={session.topic.name} difficulty={session.difficulty} />
+          <div className="flex flex-col gap-2 rounded-2xl bg-sand px-4.5 py-3.5 short:gap-1 short:py-2.5 lg:min-h-72 lg:justify-center lg:gap-6 lg:rounded-[1.75rem] lg:p-9">
+            <h1 className={`font-semibold text-pretty lg:font-extrabold lg:tracking-tight ${RIDDLE_CLASS[riddleSize(session.question)]}`}>
+              {session.question}
+            </h1>
+            <ClueList clues={session.revealedHints} />
+          </div>
+          <div className="hidden lg:block">
             <LetterBalls
               letters={knownLetters(results, session.answerLength)}
               label={`The answer has ${session.answerLength} letters`}
             />
           </div>
-        </div>
-        <p className="hidden pb-8 text-center font-semibold lg:block">
-          {session.topic.name}, {difficultyLabel(session.difficulty)}
-        </p>
-      </section>
+        </section>
 
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-between gap-3 lg:justify-center lg:gap-6 lg:px-6 lg:py-8">
-        <div className="flex flex-1 flex-col items-center gap-3 px-5 pt-1 lg:flex-none">
-          <Board
-            answerLength={session.answerLength}
-            maxAttempts={session.maxAttempts}
-            guesses={session.guesses.map((g) => g.guess)}
-            results={results}
-            currentInput={game.currentInput}
-            invalidShake={game.invalidShake}
-            checking={game.checking}
-          />
-          <p role="status" className="text-center font-display text-xl">
-            {game.invalidShake
-              ? `The answer has ${session.answerLength} letters`
-              : game.checking
-                ? "Checking…"
-                : guessFeedback(results, session.maxAttempts)}
-          </p>
-          {game.error && (
-            <p role="alert" className="text-center font-semibold text-danger">
-              {game.error}
+        <section className="mx-auto flex w-full flex-1 flex-col justify-between gap-3 short:gap-2 lg:max-w-lg lg:flex-none lg:gap-6">
+          <div className="my-auto flex flex-col items-center gap-2 short:gap-1">
+            <Board
+              answerLength={session.answerLength}
+              maxAttempts={session.maxAttempts}
+              guesses={session.guesses.map((g) => g.guess)}
+              results={results}
+              currentInput={game.currentInput}
+              invalidShake={game.invalidShake}
+              checking={game.checking}
+            />
+            <p role="status" className="text-center font-bold">
+              {game.invalidShake
+                ? `The answer has ${session.answerLength} letters`
+                : game.checking
+                  ? "Checking…"
+                  : finished && !won
+                    ? "Out of guesses"
+                    : guessFeedback(results, session.maxAttempts)}
             </p>
-          )}
-        </div>
+            {game.error && (
+              <p role="alert" className="text-center font-semibold text-danger">
+                {game.error}
+              </p>
+            )}
+          </div>
 
-        {finished ? (
-          <div className="animate-rise flex flex-col gap-5 rounded-t-[1.875rem] bg-tray px-5.5 pt-6.5 pb-9 text-center lg:rounded-[2.125rem]">
-            <p className="font-display text-4xl">{won ? "You got it!" : `It was ${session.answer}`}</p>
-            <button type="button" onClick={() => setShowMeaning(true)} className="btn-chunky h-15 text-[1.45rem]">
-              See what it means
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3">
-            <ClueButton
-              used={session.hintsUsed}
-              onReveal={() => void game.revealHint()}
-              disabled={game.submitting}
-            />
-            <Keyboard
-              keyboardState={game.keyboardState}
-              onKey={game.typeLetter}
-              onEnter={() => void game.submit()}
-              onBackspace={game.backspace}
-              disabled={game.submitting}
-            />
-          </div>
-        )}
+          {finished ? (
+            <div className="flex animate-rise flex-col gap-5 rounded-[1.75rem] border border-border bg-surface p-6 text-center">
+              <p className="text-3xl font-extrabold tracking-tight">{won ? "You got it!" : `It was ${session.answer}`}</p>
+              <button type="button" onClick={() => setShowResult(true)} className="btn btn-primary">
+                See your result
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5 short:gap-2">
+              <div className="flex gap-2.5">
+                <ClueButton used={session.hintsUsed} onReveal={() => void handleClue()} disabled={game.submitting} />
+                <button
+                  type="button"
+                  data-key
+                  onClick={() => void game.submit()}
+                  disabled={game.submitting}
+                  className="btn btn-primary flex-1 short:min-h-11"
+                >
+                  <Play size={16} aria-hidden className="fill-current" />
+                  Submit guess
+                </button>
+              </div>
+              <Keyboard
+                keyboardState={game.keyboardState}
+                onKey={game.typeLetter}
+                onBackspace={game.backspace}
+                disabled={game.submitting}
+              />
+            </div>
+          )}
+        </section>
       </div>
+
+      {clueOpen && latestClue && <ClueSheet clue={latestClue} onClose={() => setClueOpen(false)} />}
     </div>
   );
 }
