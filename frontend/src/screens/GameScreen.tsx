@@ -136,6 +136,7 @@ export function GameScreen({ mode }: GameScreenProps) {
         results={results}
         maxAttempts={session.maxAttempts}
         won={won}
+        celebrate={game.justFinished}
         hintsUsed={session.hintsUsed}
         streak={session.mode === "DAILY" ? streak : undefined}
         dayNumber={session.dayNumber}

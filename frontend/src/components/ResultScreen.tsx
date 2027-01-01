@@ -1,4 +1,4 @@
-import { ArrowRight, ChartNoAxesColumn, Check, Clock, Flame, Lightbulb, X } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn, Clock, Flame, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Difficulty } from "../api/types";
 import type { GuessResult } from "../engine/types";
@@ -20,6 +20,8 @@ interface ResultScreenProps {
   results: GuessResult[];
   maxAttempts: number;
   won: boolean;
+  /** Just solved, rather than reopened later. */
+  celebrate: boolean;
   hintsUsed: number;
   streak?: number;
   dayNumber?: number;
@@ -52,6 +54,7 @@ export function ResultScreen({
   results,
   maxAttempts,
   won,
+  celebrate,
   hintsUsed,
   streak,
   dayNumber,
@@ -83,11 +86,9 @@ export function ResultScreen({
     window.setTimeout(() => setShareStatus("idle"), 2500);
   };
 
-  const Mark = won ? Check : X;
-
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
-      {won && <Confetti />}
+      {won && celebrate && <Confetti />}
       <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-5.5 pb-8">
         <Header onBack={onDone} backLabel="Back to today" title="DEVLE">
           <StatsLink />
@@ -95,11 +96,22 @@ export function ResultScreen({
 
         <main className="my-auto flex flex-col items-center gap-6 py-4 text-center">
           <span
-            className={`flex size-20 animate-rise items-center justify-center rounded-full text-ink ${
+            className={`flex size-20 animate-badge items-center justify-center rounded-full text-ink ${
               won ? "bg-correct" : "bg-present"
             }`}
           >
-            <Mark size={42} strokeWidth={3.25} aria-hidden />
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden
+              className="size-10.5 fill-none stroke-current"
+              strokeWidth={3.25}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {(won ? ["M4 12.5l5.2 5.2L20 7"] : ["M6 6l12 12", "M18 6L6 18"]).map((path, i) => (
+                <path key={path} d={path} pathLength={1} className="animate-draw" style={{ animationDelay: `${0.28 + i * 0.16}s` }} />
+              ))}
+            </svg>
           </span>
           <h1 className="text-[2.5rem] leading-[1.08] font-extrabold tracking-tight whitespace-pre-line">
             {won ? `Solved in\n${results.length} ${results.length === 1 ? "guess" : "guesses"}!` : "Not this time!"}
@@ -108,7 +120,7 @@ export function ResultScreen({
             The answer was
             <strong className="block font-extrabold">{challenge.answer}</strong>
           </p>
-          {won && <LetterBalls letters={[...challenge.answer]} label={challenge.answer} />}
+          {won && <LetterBalls letters={[...challenge.answer]} label={challenge.answer} reveal />}
 
           <ul className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-surface px-5 py-4 text-left font-medium">
             {typeof streak === "number" && streak > 0 && (
