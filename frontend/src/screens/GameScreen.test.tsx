@@ -111,6 +111,22 @@ describe("GameScreen", () => {
     expect(api.createDailyGame).toHaveBeenCalledWith("HARD", undefined);
   });
 
+  it("submits with Enter when typing follows a click on another control", async () => {
+    api.createDailyGame.mockResolvedValue(session([]));
+    api.requestHint.mockResolvedValue({ hintNumber: 1, text: "Think of plates.", hintsUsed: 1 });
+    api.submitGuess.mockResolvedValue(session(["TRACK"]));
+    setup();
+    const clue = await screen.findByRole("button", { name: "Clue (2 left)" });
+    await userEvent.click(clue);
+    await screen.findByText("Think of plates.");
+    screen.getByRole("button", { name: "Clue (1 left)" }).focus();
+
+    await userEvent.keyboard("track{Enter}");
+
+    expect(api.submitGuess).toHaveBeenCalledWith("g1", "TRACK");
+    expect(api.requestHint).toHaveBeenCalledTimes(1);
+  });
+
   it("presses a focused control with Enter instead of submitting", async () => {
     api.createDailyGame.mockResolvedValue(session([]));
     api.requestHint.mockResolvedValue({ hintNumber: 1, text: "Think of plates.", hintsUsed: 1 });

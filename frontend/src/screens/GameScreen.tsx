@@ -67,6 +67,8 @@ export function GameScreen({ mode }: GameScreenProps) {
         e.preventDefault();
         game.backspace();
       } else if (/^[a-zA-Z]$/.test(e.key)) {
+        // Typing means the player is back on the board, so Enter should submit, not press the last button used.
+        target?.closest<HTMLElement>("button, a")?.blur();
         game.typeLetter(e.key);
       }
     };
