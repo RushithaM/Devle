@@ -32,6 +32,8 @@ interface AppDataValue {
   profileEmail: string | null;
   refreshProfile: () => Promise<void>;
   loadingProfile: boolean;
+  /** False until the signed-in player's saved difficulty is known (or couldn't be fetched). */
+  profileReady: boolean;
 }
 
 const AppDataContext = createContext<AppDataValue | null>(null);
@@ -85,6 +87,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState<UserPreference>({ difficulty: "MEDIUM", topicId: null });
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [readyUserId, setReadyUserId] = useState<string | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -126,6 +129,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         setStats(EMPTY_STATS);
       }
     } finally {
+      setReadyUserId(user.id);
       setLoadingProfile(false);
     }
   }, [user]);
@@ -161,6 +165,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       profileEmail: user?.email ?? null,
       refreshProfile,
       loadingProfile,
+      profileReady: user !== null && readyUserId === user.id,
     }),
     [
       streak,
@@ -173,6 +178,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       user,
       refreshProfile,
       loadingProfile,
+      readyUserId,
     ],
   );
 

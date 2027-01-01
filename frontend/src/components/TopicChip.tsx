@@ -16,15 +16,17 @@ export function TopicChip({ topic, onClick, completed = false }: TopicChipProps)
       type="button"
       onClick={onClick}
       aria-label={completed ? `${topic.shortName}, completed today` : topic.shortName}
-      className={`rounded-lg border-2 bg-surface px-4 py-3 text-left transition hover:-translate-y-0.5 active:translate-y-0 ${
-        completed ? "border-correct" : "border-border hover:border-accent"
-      }`}
+      className="flex min-h-15 items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3 text-left transition hover:bg-surface-2 active:scale-[0.98]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="font-mono text-sm font-bold text-text">{topic.shortName}</div>
-        {completed && <Check size={14} strokeWidth={2.5} className="shrink-0 text-correct" aria-hidden />}
-      </div>
-      <div className="mt-0.5 text-xs text-text-dim">{topic.description}</div>
+      <span>
+        <span className="block font-display text-lg leading-tight text-text">{topic.shortName}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-text-dim">{topic.description}</span>
+      </span>
+      {completed && (
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
+          <Check size={15} strokeWidth={3} aria-hidden />
+        </span>
+      )}
     </button>
   );
 }

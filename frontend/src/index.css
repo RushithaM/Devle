@@ -1,58 +1,83 @@
+@import "@fontsource/lilita-one";
+@import "@fontsource-variable/instrument-sans";
 @import "tailwindcss";
 
 :root {
-  --bg: #f5f6f8;
+  --bg: #f1effa;
   --surface: #ffffff;
-  --surface-2: #edeff3;
-  --border: #e2e4ea;
-  --text: #14161c;
-  --text-dim: #6b7080;
-  --text-faint: #9297a6;
+  --surface-2: #e6e1f5;
+  --border: #cfc6ea;
+  --text: #14121f;
+  --text-dim: #5a5470;
+  --text-faint: #8a82a8;
 
-  --accent: #c97e1b;
-  --accent-strong: #a8690f;
-  --accent-contrast: #ffffff;
+  --accent: #14121f;
+  --accent-strong: #2c2840;
+  --accent-contrast: #e6ff5a;
+  --accent-edge: #8f7fe3;
+  --link: #4b37c9;
 
-  --correct: #1d9a63;
-  --correct-contrast: #ffffff;
-  --present: #a3760a;
+  /* The lilac "stage" behind the riddle and the solved word. */
+  --stage: #c6baff;
+  --stage-pill: #b3a4f8;
+  --logo: #4b37c9;
+  --logo-odd: #ff7452;
+  --logo-odd-stage: #ffffff;
+
+  --correct: #e6ff5a;
+  --correct-contrast: #14121f;
+  --correct-edge: #14121f;
+  --present: #4b37c9;
   --present-contrast: #ffffff;
-  --absent: #d8dbe2;
-  --absent-contrast: #4b4f5c;
+  --absent: #c9c1e4;
+  --absent-contrast: #4b4563;
+  --tile-empty: #ddd7f0;
+  --tile-active: #a698e6;
+  --tray: #dcd3ff;
+  --key-off: #584e80;
 
-  --danger: #d43f3f;
+  --danger: #b3261e;
 
-  --shadow-card: 0 1px 2px rgba(20, 22, 28, 0.04), 0 8px 24px rgba(20, 22, 28, 0.06);
+  --shadow-card: none;
 }
 
 :root[data-theme="dark"] {
-  --bg: #12141c;
-  --surface: #1a1d27;
-  --surface-2: #20232f;
-  --border: #2c2f3d;
-  --text: #e9eaf0;
-  --text-dim: #9aa0ae;
-  --text-faint: #6a6f7f;
+  --bg: #1b1629;
+  --surface: #2d2545;
+  --surface-2: #3a3158;
+  --border: #4a4070;
+  --text: #f6f2ff;
+  --text-dim: #b5a9d6;
+  --text-faint: #9488b8;
 
-  --accent: #ffb84d;
-  --accent-strong: #ffcb7a;
-  --accent-contrast: #191308;
+  --accent: #e6ff5a;
+  --accent-strong: #f0ff9a;
+  --accent-contrast: #14121f;
+  --accent-edge: #95ab1f;
+  --link: #e6ff5a;
 
-  --correct: #3dd68c;
-  --correct-contrast: #06241a;
-  --present: #ffc857;
-  --present-contrast: #3a2600;
-  --absent: #363a47;
-  --absent-contrast: #c3c7d1;
+  --stage: #1b1629;
+  --stage-pill: #332a4f;
+  --logo: #e6ff5a;
+  --logo-odd: #a596ff;
+  --logo-odd-stage: #a596ff;
 
-  --danger: #ff6b6b;
+  --correct-edge: #e6ff5a;
+  --present: #8b78ff;
+  --present-contrast: #14121f;
+  --absent: #262038;
+  --absent-contrast: #9e93bf;
+  --tile-empty: #332b4b;
+  --tile-active: #7d6bcf;
+  --tray: #2a2340;
+  --key-off: #9488b8;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --danger: #ff9a8a;
 }
 
 @theme {
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Lilita One", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -64,18 +89,66 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-contrast: var(--accent-contrast);
+  --color-link: var(--link);
+  --color-stage: var(--stage);
+  --color-stage-pill: var(--stage-pill);
+  --color-logo: var(--logo);
+  --color-logo-odd: var(--logo-odd);
   --color-correct: var(--correct);
   --color-correct-contrast: var(--correct-contrast);
+  --color-correct-edge: var(--correct-edge);
   --color-present: var(--present);
   --color-present-contrast: var(--present-contrast);
   --color-absent: var(--absent);
   --color-absent-contrast: var(--absent-contrast);
+  --color-tile-empty: var(--tile-empty);
+  --color-tile-active: var(--tile-active);
+  --color-tray: var(--tray);
+  --color-key-off: var(--key-off);
   --color-danger: var(--danger);
+
+  /* Fixed brand colours, the same in both themes. */
+  --color-ink: #14121f;
+  --color-lime: #e6ff5a;
+  --color-violet: #4b37c9;
+  --color-lavender: #8b78ff;
+  --color-coral: #ff7452;
 
   --animate-flip: flip 0.5s ease forwards;
   --animate-shake: shake 0.4s ease;
   --animate-pop: pop 0.15s ease;
   --animate-rise: rise 0.4s ease both;
+  --animate-bob: bob 2.4s ease-in-out infinite;
+  --animate-drop: drop 0.45s ease-out backwards;
+}
+
+@utility stage {
+  background: var(--stage);
+  --color-logo-odd: var(--logo-odd-stage);
+}
+
+/* The one big call to action, with a solid edge that it presses into. */
+@utility btn-chunky {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--font-display);
+  box-shadow: 0 5px 0 var(--accent-edge);
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--accent-edge);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
 }
 
 @keyframes flip {
@@ -133,8 +206,27 @@
   }
 }
 
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
 * {
   box-sizing: border-box;
+  /* Lilita One has a single weight; don't let the browser fake a bolder one. */
+  font-synthesis: none;
 }
 
 html {
@@ -165,6 +257,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }

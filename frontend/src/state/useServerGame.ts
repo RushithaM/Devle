@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { createDailyGame, createPracticeGame, requestHint, submitGuess } from "../api/games";
 import type { Difficulty, GameSession } from "../api/types";
@@ -25,21 +25,30 @@ export function useServerGame() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** True only when the game ended during this visit, not when a finished game is reopened. */
+  const [justFinished, setJustFinished] = useState(false);
+  const latestStart = useRef(0);
 
   const start = useCallback(async (input: StartGameInput) => {
+    // Changing the topic or difficulty quickly can overlap requests; only the newest one counts.
+    const request = ++latestStart.current;
     setLoading(true);
     setError(null);
+    setSession(null);
+    setJustFinished(false);
     setCurrentInput("");
     try {
       const next =
         input.mode === "daily"
           ? await createDailyGame(input.difficulty, input.topicId)
           : await createPracticeGame(input.topicId, input.difficulty);
-      setSession(next);
+      if (request === latestStart.current) setSession(next);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not start the game.");
+      if (request === latestStart.current) {
+        setError(err instanceof ApiError ? err.message : "Could not start the game.");
+      }
     } finally {
-      setLoading(false);
+      if (request === latestStart.current) setLoading(false);
     }
   }, []);
 
@@ -68,9 +77,11 @@ export function useServerGame() {
     }
 
     setSubmitting(true);
+    setError(null);
     try {
       const next = await submitGuess(session.id, currentInput);
       setSession(next);
+      setJustFinished(next.status !== "PLAYING");
       setCurrentInput("");
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_GUESS") {
@@ -87,6 +98,7 @@ export function useServerGame() {
   const revealHint = useCallback(async () => {
     if (!session || session.status !== "PLAYING" || submitting) return;
     setSubmitting(true);
+    setError(null);
     try {
       const hint = await requestHint(session.id);
       setSession((prev) =>
@@ -118,6 +130,7 @@ export function useServerGame() {
     loading,
     submitting,
     error,
+    justFinished,
     start,
     typeLetter,
     backspace,

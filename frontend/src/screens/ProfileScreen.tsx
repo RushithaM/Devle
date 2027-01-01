@@ -10,7 +10,7 @@ function StatRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between border-b border-border py-3 last:border-0">
       <span className="text-sm text-text-dim">{label}</span>
-      <span className="font-mono text-base font-bold text-text">{value}</span>
+      <span className="font-display text-base font-bold text-text">{value}</span>
     </div>
   );
 }

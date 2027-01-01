@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@devle/engine": "*",
+    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "@fontsource/lilita-one": "^6.0.0",
     "lucide-react": "^1.47.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

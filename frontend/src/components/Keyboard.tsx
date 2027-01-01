@@ -18,24 +18,38 @@ const ROWS = [
 const STATUS_CLASS: Record<LetterStatus, string> = {
   correct: "bg-correct text-correct-contrast",
   present: "bg-present text-present-contrast",
-  absent: "bg-absent text-absent-contrast",
+  absent: "text-key-off line-through",
 };
+
+const STATUS_LABEL: Record<LetterStatus, string> = {
+  correct: "right place",
+  present: "wrong place",
+  absent: "not in the answer",
+};
+
+const KEY_CLASS =
+  "flex h-[min(2.875rem,6.4dvh)] min-w-0 items-center justify-center rounded-full font-bold transition active:scale-90 disabled:opacity-60";
 
 export function Keyboard({ keyboardState, onKey, onEnter, onBackspace, disabled }: KeyboardProps) {
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-1.5" aria-label="On-screen keyboard">
+    <div
+      role="group"
+      aria-label="On-screen keyboard"
+      className="flex w-full flex-col gap-1 rounded-t-[1.875rem] bg-tray px-2.5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] text-text lg:rounded-[2.125rem] lg:px-4"
+    >
       {ROWS.map((row, i) => (
-        <div key={i} className="flex justify-center gap-1.5">
+        <div key={i} className="flex justify-center gap-0.5">
           {row.map((key) => {
             if (key === "ENTER") {
               return (
                 <button
                   key={key}
                   type="button"
+                  data-key
                   disabled={disabled}
                   onClick={onEnter}
                   aria-label="Submit guess"
-                  className="flex h-12 flex-[1.6] items-center justify-center rounded-md bg-surface-2 text-xs font-bold text-text transition active:scale-95 disabled:opacity-40 sm:text-sm"
+                  className={`${KEY_CLASS} flex-[1.6] text-sm`}
                 >
                   ENTER
                 </button>
@@ -46,12 +60,13 @@ export function Keyboard({ keyboardState, onKey, onEnter, onBackspace, disabled 
                 <button
                   key={key}
                   type="button"
+                  data-key
                   disabled={disabled}
                   onClick={onBackspace}
                   aria-label="Delete letter"
-                  className="flex h-12 flex-[1.6] items-center justify-center rounded-md bg-surface-2 text-text transition active:scale-95 disabled:opacity-40"
+                  className={`${KEY_CLASS} flex-[1.6]`}
                 >
-                  <Delete size={18} aria-hidden />
+                  <Delete size={22} aria-hidden />
                 </button>
               );
             }
@@ -60,12 +75,11 @@ export function Keyboard({ keyboardState, onKey, onEnter, onBackspace, disabled 
               <button
                 key={key}
                 type="button"
+                data-key
                 disabled={disabled}
                 onClick={() => onKey(key)}
-                aria-label={key}
-                className={`flex h-12 flex-1 items-center justify-center rounded-md font-mono text-sm font-semibold transition active:scale-95 disabled:opacity-40 sm:text-base ${
-                  status ? STATUS_CLASS[status] : "bg-surface-2 text-text"
-                }`}
+                aria-label={status ? `${key}, ${STATUS_LABEL[status]}` : key}
+                className={`${KEY_CLASS} flex-1 text-xl ${status ? STATUS_CLASS[status] : ""}`}
               >
                 {key}
               </button>
