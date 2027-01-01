@@ -73,6 +73,21 @@ describe("GameScreen", () => {
     expect(screen.getByText("Last in, first out.")).toBeInTheDocument();
   });
 
+  it("shows the guess is being checked as soon as it is sent", async () => {
+    let answer = (_: GameSession) => {};
+    api.createDailyGame.mockResolvedValue(session([]));
+    api.submitGuess.mockReturnValue(new Promise<GameSession>((resolve) => (answer = resolve)));
+    setup();
+    await screen.findByRole("button", { name: "Clue (2 left)" });
+
+    await userEvent.keyboard("track{Enter}");
+    expect(screen.getByText("Checking…")).toBeInTheDocument();
+
+    answer(session(["TRACK"]));
+    expect(await screen.findByText("Three in place. Hot!")).toBeInTheDocument();
+    expect(screen.queryByText("Checking…")).not.toBeInTheDocument();
+  });
+
   it("opens an already finished game on its result", async () => {
     api.createDailyGame.mockResolvedValue(session(["STACK"]));
     setup();

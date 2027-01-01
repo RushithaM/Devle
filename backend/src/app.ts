@@ -7,7 +7,8 @@ import { apiRouter } from "./routes";
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  // maxAge lets browsers skip the extra permission request before every call.
+  app.use(cors({ origin: env.corsOrigin, credentials: true, maxAge: 86_400 }));
   app.use(express.json());
 
   app.get("/health", (_req, res) => res.json({ ok: true }));

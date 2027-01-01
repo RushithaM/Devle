@@ -5,15 +5,15 @@ import {
   isValidWord,
   type GuessResult,
 } from "@devle/engine";
-import type { Difficulty } from "@prisma/client";
+import type { Difficulty, Prisma } from "@prisma/client";
 import { prisma } from "../../database/prisma";
 import { AppError } from "../../utils/AppError";
 import { getFeaturedTopic, pickPracticeChallenge, resolveDailyChallenge } from "../challenges/challenges.service";
-import { recordDailyCompletion } from "../streaks/streak.service";
-import { recordGameResult } from "../statistics/statistics.service";
+import { nextStreak } from "../streaks/streak.service";
 import { getTopicOrThrow } from "../topics/topics.service";
 import { getPreference } from "../users/users.service";
 import { sessionInclude, type GameSessionWithDetails } from "./games.dto";
+import { saveGuess } from "./saveGuess";
 
 export async function getGameOrThrow(userId: string, gameId: string): Promise<GameSessionWithDetails> {
   const session = await prisma.gameSession.findUnique({
@@ -102,7 +102,13 @@ export async function findExistingDailySession(userId: string, dailyChallengeId:
 }
 
 export async function submitGuess(userId: string, gameId: string, rawGuess: string) {
-  const session = await getGameOrThrow(userId, gameId);
+  const session = await prisma.gameSession.findUnique({
+    where: { id: gameId },
+    include: { ...sessionInclude, user: { select: { streak: true } } },
+  });
+  if (!session || session.userId !== userId) {
+    throw AppError.notFound("Game not found");
+  }
 
   if (session.status !== "PLAYING") {
     throw AppError.badRequest("This game is already finished", "GAME_OVER");
@@ -129,35 +135,43 @@ export async function submitGuess(userId: string, gameId: string, rawGuess: stri
   });
   // The engine speaks lowercase ("playing"/"won"/"lost"); Prisma's enum is uppercase.
   const status = engineStatus.toUpperCase() as "PLAYING" | "WON" | "LOST";
+  const now = new Date();
 
-  const [, updated] = await prisma.$transaction([
-    prisma.guess.create({
-      data: { gameSessionId: session.id, guess, result: result as object, attemptNumber },
-    }),
-    prisma.gameSession.update({
-      where: { id: session.id },
-      data: {
-        attempts: attemptNumber,
-        status,
-        completedAt: status === "PLAYING" ? null : new Date(),
-      },
-      include: sessionInclude,
-    }),
-  ]);
-
-  if (status !== "PLAYING") {
-    const won = status === "WON";
-    if (session.mode === "DAILY") {
-      await recordDailyCompletion(userId);
-    }
-    await recordGameResult(userId, session.challenge.topicId, session.challenge.difficulty, {
-      won,
-      attempts: attemptNumber,
-      hintsUsed: session.hintsUsed,
-    });
+  const saved = await saveGuess({
+    gameId: session.id,
+    userId,
+    guess,
+    result,
+    attemptNumber,
+    status,
+    topicId: session.challenge.topicId,
+    difficulty: session.challenge.difficulty,
+    hintsUsed: session.hintsUsed,
+    streak:
+      status !== "PLAYING" && session.mode === "DAILY" ? nextStreak(session.user.streak, now) : null,
+  });
+  if (!saved) {
+    // Another guess for this game got in first (a double tap, say). Show where the game really is.
+    return getGameOrThrow(userId, gameId);
   }
 
-  return updated;
+  return {
+    ...session,
+    attempts: attemptNumber,
+    status,
+    completedAt: status === "PLAYING" ? null : now,
+    guesses: [
+      ...session.guesses,
+      {
+        id: saved.guessId,
+        gameSessionId: session.id,
+        guess,
+        result: result as unknown as Prisma.JsonValue,
+        attemptNumber,
+        createdAt: now,
+      },
+    ],
+  };
 }
 
 export async function useHint(userId: string, gameId: string) {

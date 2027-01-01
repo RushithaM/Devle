@@ -7,6 +7,8 @@ interface BoardProps {
   results: GuessResult[];
   currentInput: string;
   invalidShake: boolean;
+  /** The current row was submitted and is waiting for its colours. */
+  checking?: boolean;
 }
 
 const STATUS_LABEL: Record<LetterStatus, string> = {
@@ -28,6 +30,7 @@ export function Board({
   results,
   currentInput,
   invalidShake,
+  checking = false,
 }: BoardProps) {
   const rows = Array.from({ length: maxAttempts }, (_, r) => r);
   const activeRow = guesses.length;
@@ -65,7 +68,7 @@ export function Board({
               const look = result
                 ? `${STATUS_CLASS[result.status]} animate-flip`
                 : `bg-tile-empty text-text ${
-                    filled ? "border-text animate-pop" : isActive ? "border-tile-active" : "border-transparent"
+                    filled ? `border-text ${checking ? "animate-checking" : "animate-pop"}` : isActive ? "border-tile-active" : "border-transparent"
                   }`;
 
               return (
@@ -73,7 +76,7 @@ export function Board({
                   key={i}
                   role="img"
                   className={`@container flex aspect-square items-center justify-center rounded-full border-2 select-none ${look}`}
-                  style={{ animationDelay: result ? `${i * 90}ms` : undefined }}
+                  style={{ animationDelay: result || (isActive && checking) ? `${i * 90}ms` : undefined }}
                   aria-label={
                     result ? `${trimmed}, ${STATUS_LABEL[result.status]}` : filled ? trimmed : "empty"
                   }

@@ -166,11 +166,14 @@ export function GameScreen({ mode }: GameScreenProps) {
             results={results}
             currentInput={game.currentInput}
             invalidShake={game.invalidShake}
+            checking={game.checking}
           />
           <p role="status" className="text-center font-display text-xl">
             {game.invalidShake
               ? `The answer has ${session.answerLength} letters`
-              : guessFeedback(results, session.maxAttempts)}
+              : game.checking
+                ? "Checking…"
+                : guessFeedback(results, session.maxAttempts)}
           </p>
           {game.error && (
             <p role="alert" className="text-center font-semibold text-danger">

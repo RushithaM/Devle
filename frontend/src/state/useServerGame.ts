@@ -24,6 +24,8 @@ export function useServerGame() {
   const [invalidShake, setInvalidShake] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  /** A guess is on its way to the server, so the board can show it was received. */
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** True only when the game ended during this visit, not when a finished game is reopened. */
   const [justFinished, setJustFinished] = useState(false);
@@ -77,6 +79,7 @@ export function useServerGame() {
     }
 
     setSubmitting(true);
+    setChecking(true);
     setError(null);
     try {
       const next = await submitGuess(session.id, currentInput);
@@ -91,6 +94,7 @@ export function useServerGame() {
         setError(err instanceof ApiError ? err.message : "Could not submit that guess.");
       }
     } finally {
+      setChecking(false);
       setSubmitting(false);
     }
   }, [session, currentInput, submitting]);
@@ -129,6 +133,7 @@ export function useServerGame() {
     invalidShake,
     loading,
     submitting,
+    checking,
     error,
     justFinished,
     start,

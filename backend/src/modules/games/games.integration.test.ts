@@ -132,6 +132,42 @@ describe("POST /api/games/:id/guess", () => {
     expect(res.status).toBe(400);
   });
 
+  it("never accepts more than the allowed guesses, even when they arrive together", async () => {
+    const { token, gameId } = await startGame("STACK");
+    const guesses = ["TRACK", "CRACK", "BLACK", "WRACK", "SNACK", "PLACK", "QUACK", "KNACK"];
+
+    for (let round = 0; round < 6; round++) {
+      await Promise.all(
+        guesses.map((guess) =>
+          request(app).post(`/api/games/${gameId}/guess`).set("Authorization", `Bearer ${token}`).send({ guess }),
+        ),
+      );
+    }
+
+    const session = await prisma.gameSession.findUniqueOrThrow({
+      where: { id: gameId },
+      include: { guesses: { orderBy: { attemptNumber: "asc" } } },
+    });
+    expect(session.status).toBe("LOST");
+    expect(session.attempts).toBe(6);
+    expect(session.guesses.map((g) => g.attemptNumber)).toEqual([1, 2, 3, 4, 5, 6]);
+
+    const stats = await request(app).get("/api/users/me/statistics").set("Authorization", `Bearer ${token}`);
+    expect(stats.body.gamesPlayed).toBe(1);
+  });
+
+  it("returns the same game that was saved", async () => {
+    const { token, gameId } = await startGame("STACK");
+    await request(app).post(`/api/games/${gameId}/guess`).set("Authorization", `Bearer ${token}`).send({ guess: "track" });
+    const won = await request(app).post(`/api/games/${gameId}/guess`).set("Authorization", `Bearer ${token}`).send({ guess: "STACK" });
+    const saved = await request(app).get(`/api/games/${gameId}`).set("Authorization", `Bearer ${token}`);
+
+    const { completedAt: wonAt, ...wonGame } = won.body;
+    const { completedAt: savedAt, ...savedGame } = saved.body;
+    expect(wonGame).toEqual(savedGame);
+    if (savedAt) expect(Math.abs(Date.parse(wonAt) - Date.parse(savedAt))).toBeLessThan(5_000);
+  });
+
   it("returns 404 when guessing on another user's game", async () => {
     const { gameId } = await startGame("STACK");
     const { token: otherToken } = await registerUser("intruder@example.com");
@@ -236,6 +272,45 @@ describe("daily game + streak/statistics integration", () => {
     const stats = await request(app).get("/api/users/me/statistics").set("Authorization", `Bearer ${token}`);
     expect(stats.body.gamesPlayed).toBe(2); // both daily and practice count toward stats
     expect(stats.body.gamesWon).toBe(2);
+  });
+
+  it("adds up totals overall and per topic across several games", async () => {
+    await seedTopic("dsa");
+    await seedChallenge("dsa", "EASY", { answer: "STACK" });
+    const { token, userId } = await registerUser();
+    const play = async (...guesses: string[]) => {
+      const game = await request(app).post("/api/games").set("Authorization", `Bearer ${token}`).send({ mode: "PRACTICE", topicId: "dsa", difficulty: "EASY" });
+      for (const guess of guesses) {
+        await request(app).post(`/api/games/${game.body.id}/guess`).set("Authorization", `Bearer ${token}`).send({ guess });
+      }
+    };
+
+    await play("TRACK", "STACK");
+    await play("TRACK", "CRACK", "BLACK", "STACK");
+    await play("TRACK", "CRACK", "BLACK", "WRACK", "SNACK", "PLACK");
+
+    const expected = { gamesPlayed: 3, gamesWon: 2, totalAttemptsOnWins: 6, totalHintsUsed: 0 };
+    expect(await prisma.userStatistics.findUnique({ where: { userId } })).toMatchObject(expected);
+    const perTopic = await prisma.userTopicStatistic.findMany({ where: { userStatisticsId: userId } });
+    expect(perTopic).toHaveLength(1);
+    expect(perTopic[0]).toMatchObject({ ...expected, topicId: "dsa", difficulty: "EASY" });
+  });
+
+  it("continues yesterday's streak", async () => {
+    await seedTopic("dsa");
+    await seedChallenge("dsa", "MEDIUM", { answer: "STACK" });
+    const { token, userId } = await registerUser();
+    const streak = { currentStreak: 4, bestStreak: 9, lastCompletedDate: new Date(Date.now() - 86_400_000) };
+    await prisma.userStreak.upsert({ where: { userId }, update: streak, create: { userId, ...streak } });
+
+    const daily = await request(app).post("/api/games").set("Authorization", `Bearer ${token}`).send({ mode: "DAILY", difficulty: "MEDIUM" });
+    await request(app).post(`/api/games/${daily.body.id}/guess`).set("Authorization", `Bearer ${token}`).send({ guess: "STACK" });
+
+    expect(await prisma.userStreak.findUnique({ where: { userId } })).toMatchObject({
+      currentStreak: 5,
+      bestStreak: 9,
+      lastCompletedDate: new Date(new Date().toISOString().slice(0, 10)),
+    });
   });
 
   it("a lost daily game still counts toward the streak, matching the original MVP behavior", async () => {

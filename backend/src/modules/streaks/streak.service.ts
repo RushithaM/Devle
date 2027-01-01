@@ -1,8 +1,11 @@
+import type { UserStreak } from "@prisma/client";
 import { prisma } from "../../database/prisma";
-import { dateKeyUTC, toUtcDateOnly } from "../../utils/date";
-import { getDisplayStreak, hasCompletedToday, recordCompletion } from "./streak.logic";
+import { dateKeyUTC } from "../../utils/date";
+import { getDisplayStreak, hasCompletedToday, recordCompletion, type StreakState } from "./streak.logic";
 
-function toStreakState(row: { currentStreak: number; bestStreak: number; lastCompletedDate: Date | null }) {
+type StreakRow = Pick<UserStreak, "currentStreak" | "bestStreak" | "lastCompletedDate">;
+
+function toStreakState(row: StreakRow): StreakState {
   return {
     currentStreak: row.currentStreak,
     bestStreak: row.bestStreak,
@@ -24,22 +27,10 @@ export async function getStreakSummary(userId: string, now: Date = new Date()) {
   };
 }
 
-/** Called exactly once per completed daily GameSession. Practice sessions never call this. */
-export async function recordDailyCompletion(userId: string, now: Date = new Date()) {
-  const row = await prisma.userStreak.upsert({
-    where: { userId },
-    update: {},
-    create: { userId },
-  });
-
-  const next = recordCompletion(toStreakState(row), now);
-
-  return prisma.userStreak.update({
-    where: { userId },
-    data: {
-      currentStreak: next.currentStreak,
-      bestStreak: next.bestStreak,
-      lastCompletedDate: next.lastCompletedDateKey ? toUtcDateOnly(now) : null,
-    },
-  });
+/** The streak after finishing today's daily game. Practice games never change it. */
+export function nextStreak(row: StreakRow | null, now: Date = new Date()): StreakState {
+  return recordCompletion(
+    row ? toStreakState(row) : { currentStreak: 0, bestStreak: 0, lastCompletedDateKey: null },
+    now,
+  );
 }

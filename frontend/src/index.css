@@ -117,6 +117,7 @@
   --animate-flip: flip 0.5s ease forwards;
   --animate-shake: shake 0.4s ease;
   --animate-pop: pop 0.15s ease;
+  --animate-checking: checking 0.9s ease-in-out infinite;
   --animate-rise: rise 0.4s ease both;
   --animate-bob: bob 2.4s ease-in-out infinite;
   --animate-drop: drop 0.45s ease-out backwards;
@@ -192,6 +193,18 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* A small wave through the guessed letters while the server checks them. */
+@keyframes checking {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-14%);
   }
 }
 
